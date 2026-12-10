@@ -9,6 +9,7 @@ use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use WP_UnitTestCase;
+use function add_filter;
 use function dirname;
 use function get_attached_file;
 use function is_string;
@@ -64,6 +65,16 @@ abstract class TestCase extends WP_UnitTestCase
         $this->assertTrue(is_string($file));
 
         return (int)wp_filesize($file);
+    }
+
+    /**
+     * Make `wp_redirect()` throw a RedirectException, so redirect-and-exit code paths can be tested.
+     */
+    protected function throwOnRedirect(): void
+    {
+        add_filter('wp_redirect', static function (string $location): never {
+            throw new RedirectException($location);
+        });
     }
 
     /**

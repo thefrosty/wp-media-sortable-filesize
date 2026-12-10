@@ -13,6 +13,7 @@ use WP_Query;
 use function __;
 use function absint;
 use function add_query_arg;
+use function current_user_can;
 use function esc_attr;
 use function esc_attr__;
 use function esc_html;
@@ -31,16 +32,13 @@ use function printf;
 use function remove_query_arg;
 use function size_format;
 use function sprintf;
-use function strtotime;
 use function update_post_meta;
 use function wp_count_posts;
 use function wp_filesize;
 use function wp_get_attachment_metadata;
 use function wp_get_original_image_path;
-use function wp_next_scheduled;
 use function wp_nonce_url;
 use function wp_safe_redirect;
-use function wp_schedule_single_event;
 use function wp_verify_nonce;
 
 /**
@@ -55,6 +53,8 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
     final public const META_KEY = '_filesize';
     final public const NONCE_ACTION = '_wp_attachment_metadata_filesize';
     final public const NONCE_NAME = 'nonce';
+    final public const string QUERY_ATTACHMENT_ID = 'attachment_id';
+    final public const string QUERY_SCHEDULED = 'scheduled';
 
     /**
      * Get the attachment filesize.
@@ -108,7 +108,7 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
             '<a href="%1$s">%2$s</a>',
             esc_url(
                 wp_nonce_url(
-                    add_query_arg(['action' => self::NONCE_ACTION, 'attachment_id' => $post->ID]),
+                    add_query_arg(['action' => self::NONCE_ACTION, self::QUERY_ATTACHMENT_ID => $post->ID]),
                     self::NONCE_ACTION,
                     self::NONCE_NAME
                 )
@@ -203,35 +203,37 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
         $this->addAction('restrict_manage_posts', [$this, 'restrictManagePosts']);
         $this->addAction('admin_print_styles', [$this, 'adminPrintStyles']);
         $this->addAction('pre_get_posts', [$this, 'preGetPosts']);
-        $this->addAction('load-upload.php', function (): void {
-            if (
-                (!$this->getRequest()->query->has('action') || !$this->getRequest()->query->has(self::NONCE_NAME)) ||
-                $this->getRequest()->query->get('action') !== self::NONCE_ACTION ||
-                !wp_verify_nonce($this->getRequest()->query->get(self::NONCE_NAME), self::NONCE_ACTION)
-            ) {
+        $this->addAction('load-upload.php', [$this, 'handleIndexRequest'], 20);
+    }
+
+    /**
+     * Schedule the indexing cron event (all attachments, or one with `attachment_id`) from the "Index Media" button or
+     * the "Refresh filesize" row action, then redirect back to the Media Library.
+     */
+    protected function handleIndexRequest(): void
+    {
+        $query = $this->getRequest()->query;
+        if (
+            $query->get('action') !== self::NONCE_ACTION ||
+            !wp_verify_nonce((string)$query->get(self::NONCE_NAME, ''), self::NONCE_ACTION)
+        ) {
+            return;
+        }
+
+        // Single attachment cron event.
+        if ($query->has(self::QUERY_ATTACHMENT_ID)) {
+            $attachment_id = absint($query->get(self::QUERY_ATTACHMENT_ID));
+            if ($attachment_id === 0 || !current_user_can('edit_post', $attachment_id)) {
                 return;
             }
+            $this->safeRedirect(Cron::scheduleSingleEventUpdateId($attachment_id));
+        }
 
-            // Single attachment cron event.
-            if (
-                $this->getRequest()->query->has('attachment_id') &&
-                is_numeric($this->getRequest()->query->get('attachment_id'))
-            ) {
-                $attachment_id = $this->getRequest()->query->get('attachment_id');
-                $scheduled = wp_next_scheduled(Cron::HOOK_UPDATE_ID, [$attachment_id]);
-                if (!$scheduled) {
-                    $schedule = wp_schedule_single_event(strtotime('now'), Cron::HOOK_UPDATE_ID, [(int)$attachment_id]);
-                }
-                $this->safeRedirect($schedule ?? $scheduled);
-            }
-
-            // All attachment's cron event.
-            $scheduled = wp_next_scheduled(Cron::HOOK_UPDATE_META);
-            if (!$scheduled) {
-                $schedule = wp_schedule_single_event(strtotime('now'), Cron::HOOK_UPDATE_META);
-            }
-            $this->safeRedirect($schedule ?? $scheduled);
-        }, 20);
+        // All attachment's cron event.
+        if (!current_user_can('upload_files')) {
+            return;
+        }
+        $this->safeRedirect(Cron::scheduleSingleEventUpdateMeta());
     }
 
     /**
@@ -341,16 +343,20 @@ STYLE;
     }
 
     /**
-     * Safe redirect exit helper.
-     * @param mixed|null $scheduled
+     * Redirect back to the Media Library without our query args, then exit.
+     * @param bool $scheduled Whether the cron event is scheduled.
      * @return never
      */
-    private function safeRedirect(mixed $scheduled = null): never
+    private function safeRedirect(bool $scheduled): never
     {
         wp_safe_redirect(
-            remove_query_arg(
-                ['action', 'attachment_id', 'nonce'],
-                add_query_arg('scheduled', is_int($scheduled) ? $scheduled : $schedule ?? false)
+            add_query_arg(
+                self::QUERY_SCHEDULED,
+                (int)$scheduled,
+                remove_query_arg(
+                    ['action', self::QUERY_ATTACHMENT_ID, self::NONCE_NAME, self::QUERY_SCHEDULED],
+                    $this->getRequest()->getRequestUri()
+                )
             )
         );
         exit;

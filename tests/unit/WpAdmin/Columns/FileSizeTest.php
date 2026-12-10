@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\WpMediaSortableFilesize\WpAdmin\Columns;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use Symfony\Component\HttpFoundation\Request;
+use TheFrosty\Tests\WpMediaSortableFilesize\RedirectException;
 use TheFrosty\Tests\WpMediaSortableFilesize\TestCase;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
+use TheFrosty\WpMediaSortableFilesize\WpAdmin\Cron;
 use function apply_filters;
 use function delete_post_meta;
 use function do_action;
@@ -16,16 +20,21 @@ use function ob_get_clean;
 use function ob_start;
 use function size_format;
 use function update_post_meta;
+use function wp_create_nonce;
+use function wp_next_scheduled;
+use function wp_set_current_user;
 
 /**
  * Class FileSizeTest
  * @package TheFrosty\Tests\WpMediaSortableFilesize\WpAdmin\Columns
  */
 #[CoversClass(FileSize::class)]
+#[UsesClass(Cron::class)]
 class FileSizeTest extends TestCase
 {
 
     private const int FILESIZE = 2048;
+    private const string UPLOAD_PHP = '/wp-admin/upload.php';
 
     /**
      * Setup.
@@ -110,6 +119,81 @@ class FileSizeTest extends TestCase
         $attachment_id = self::factory()->attachment->create();
 
         $this->assertSame('', $this->renderColumn('title', $attachment_id));
+    }
+
+    public function testRefreshRequestSchedulesTheAttachmentEvent(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        $attachment_id = self::factory()->attachment->create();
+        $this->setIndexRequest([FileSize::QUERY_ATTACHMENT_ID => (string)$attachment_id]);
+
+        $location = $this->loadUploadPhp();
+
+        $this->assertIsInt(wp_next_scheduled(Cron::HOOK_UPDATE_ID, [$attachment_id]));
+        $this->assertStringContainsString(FileSize::QUERY_SCHEDULED . '=1', $location);
+        $this->assertStringNotContainsString(FileSize::NONCE_NAME . '=', $location);
+    }
+
+    public function testRefreshRequestNeedsEditPost(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));
+        $attachment_id = self::factory()->attachment->create();
+        $this->setIndexRequest([FileSize::QUERY_ATTACHMENT_ID => (string)$attachment_id]);
+
+        $this->assertNull($this->loadUploadPhp());
+        $this->assertFalse(wp_next_scheduled(Cron::HOOK_UPDATE_ID, [$attachment_id]));
+    }
+
+    public function testIndexRequestSchedulesTheMetaEvent(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'author']));
+        $this->setIndexRequest();
+
+        $location = $this->loadUploadPhp();
+
+        $this->assertIsInt(wp_next_scheduled(Cron::HOOK_UPDATE_META));
+        $this->assertStringContainsString(FileSize::QUERY_SCHEDULED . '=1', $location);
+    }
+
+    public function testIndexRequestNeedsAValidNonce(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        $this->setIndexRequest([FileSize::NONCE_NAME => 'invalid']);
+
+        $this->assertNull($this->loadUploadPhp());
+        $this->assertFalse(wp_next_scheduled(Cron::HOOK_UPDATE_META));
+    }
+
+    /**
+     * Set the FileSize request to an "Index Media" request (with a valid nonce, unless overridden).
+     * @param array $query Additional query args.
+     */
+    private function setIndexRequest(array $query = []): void
+    {
+        $this->setRequest(
+            FileSize::class,
+            Request::create(self::UPLOAD_PHP, Request::METHOD_GET, [
+                'action' => FileSize::NONCE_ACTION,
+                FileSize::NONCE_NAME => wp_create_nonce(FileSize::NONCE_ACTION),
+                ...$query,
+            ])
+        );
+    }
+
+    /**
+     * Fire `load-upload.php`, returning the redirect location (or null when it didn't redirect).
+     * @return string|null
+     */
+    private function loadUploadPhp(): ?string
+    {
+        $this->throwOnRedirect();
+        try {
+            do_action('load-upload.php');
+        } catch (RedirectException $exception) {
+            return $exception->location;
+        }
+
+        return null;
     }
 
     /**
