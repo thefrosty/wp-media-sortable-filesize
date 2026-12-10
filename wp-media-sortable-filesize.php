@@ -16,6 +16,7 @@ declare(strict_types=1);
  * Update URI: https://github.com/thefrosty/wp-media-sortable-filesize
  * Primary Branch: main
  * Release Asset: true
+ * Text Domain: wp-media-sortable-filesize
  */
 
 namespace TheFrosty\WpMediaSortableFilesize;

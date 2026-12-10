@@ -10,15 +10,19 @@ use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use WP_Post;
 use WP_Query;
+use function __;
 use function absint;
 use function add_query_arg;
+use function esc_attr;
 use function esc_attr__;
 use function esc_html;
 use function esc_html__;
 use function esc_html_e;
 use function esc_url;
 use function get_attached_file;
+use function get_post_meta;
 use function get_transient;
+use function is_admin;
 use function is_int;
 use function is_numeric;
 use function is_readable;
@@ -70,7 +74,7 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
         $file = get_attached_file($attachment_id);
         // Make sure it's readable (on file-system).
         if (!is_string($file) || !is_readable($file)) {
-            esc_html_e('File not found', 'media-sortable-filesize');
+            esc_html_e('File not found', 'wp-media-sortable-filesize');
             return;
         }
 
@@ -109,8 +113,8 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
                     self::NONCE_NAME
                 )
             ),
-            esc_html__('Refresh filesize', 'media-sortable-filesize')
-        );;
+            esc_html__('Refresh filesize', 'wp-media-sortable-filesize')
+        );
 
         return $actions;
     }
@@ -122,7 +126,7 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
      */
     protected function manageMediaColumns(array $columns): array
     {
-        $columns[self::META_KEY] = __('File Size', 'media-library-filesize');
+        $columns[self::META_KEY] = __('File Size', 'wp-media-sortable-filesize');
 
         return $columns;
     }
@@ -175,7 +179,6 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
             $filesize = get_post_meta($attachment_id, self::META_KEY, true);
             $has_meta = is_numeric($filesize);
 
-
             if ($has_meta) {
                 echo esc_html($this->sizeFormat($filesize));
                 $this->getIntermediateFilesizeHtml($attachment_id);
@@ -184,7 +187,7 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
 
             $warning = sprintf(
                 '<span class="dashicons dashicons-warning" title="%s"></span>&nbsp;',
-                esc_attr__('Missing attachment meta key, reading from meta or file.', 'media-sortable-filesize')
+                esc_attr__('Missing attachment meta key, reading from meta or file.', 'wp-media-sortable-filesize')
             );
 
             // Second, try to get the attachment metadata filesize.
@@ -252,10 +255,17 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
             ),
             sprintf(
                 '%1$s %2$s',
-                esc_html__('Index Media', 'media-sortable-filesize'),
-                !is_numeric($count) ? '' : "(Total: $count/$total)"
+                esc_html__('Index Media', 'wp-media-sortable-filesize'),
+                !is_numeric($count) ? '' : esc_html(
+                    sprintf(
+                        /* translators: 1: attachments missing the filesize meta, 2: total attachments. */
+                        __('(Total: %1$d/%2$d)', 'wp-media-sortable-filesize'),
+                        $count,
+                        $total
+                    )
+                )
             ),
-            esc_attr__('Schedule the media filesize meta index cron to run now', 'media-sortable-filesize')
+            esc_attr__('Schedule the media filesize meta index cron to run now', 'wp-media-sortable-filesize')
         );
     }
 
@@ -325,7 +335,7 @@ STYLE;
             printf(
                 '<br><small title="%2$s">&plus; %1$s</small>',
                 esc_html($this->sizeFormat($size)),
-                esc_attr__('Additional intermediate image sizes added together.', 'media-sortable-filesize')
+                esc_attr__('Additional intermediate image sizes added together.', 'wp-media-sortable-filesize')
             );
         }
     }

@@ -10,6 +10,7 @@ use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use WP_Error;
+use function count;
 use function get_attached_file;
 use function get_post_meta;
 use function is_readable;
@@ -27,7 +28,7 @@ use const WEEK_IN_SECONDS;
 
 /**
  * Class Cron
- * @package TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns
+ * @package TheFrosty\WpMediaSortableFilesize\WpAdmin
  */
 class Cron extends AbstractContainerProvider implements HttpFoundationRequestInterface
 {

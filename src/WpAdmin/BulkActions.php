@@ -15,7 +15,7 @@ use function wp_filesize;
 
 /**
  * Class BulkActions
- * @package Thefrosty\WpMediaSortableFilesize\WpAdmin
+ * @package TheFrosty\WpMediaSortableFilesize\WpAdmin
  */
 class BulkActions extends AbstractContainerProvider implements HttpFoundationRequestInterface
 {
@@ -33,9 +33,14 @@ class BulkActions extends AbstractContainerProvider implements HttpFoundationReq
         $this->addFilter('handle_bulk_actions-upload', [$this, 'handleBulkActions'], 10, 3);
     }
 
+    /**
+     * Add our bulk action to the Media Library bulk actions dropdown.
+     * @param array $actions
+     * @return array
+     */
     protected function bulkActions(array $actions): array
     {
-        $actions[self::ACTION] = __('Generate filesize meta', 'media-library-filesize');
+        $actions[self::ACTION] = __('Generate filesize meta', 'wp-media-sortable-filesize');
 
         return $actions;
     }

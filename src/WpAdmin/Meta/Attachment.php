@@ -12,6 +12,7 @@ use TheFrosty\WpUtilities\Utils\Viewable;
 use WP_Post;
 use function __;
 use function add_meta_box;
+use function esc_attr;
 use function wp_get_attachment_metadata;
 
 /**
@@ -38,9 +39,9 @@ class Attachment extends AbstractContainerProvider implements HttpFoundationRequ
     {
         add_meta_box(
             esc_attr(self::class),
-            __('Intermediate File Sizes', 'media-library-filesize'),
+            __('Intermediate File Sizes', 'wp-media-sortable-filesize'),
             function (WP_Post $post): void {
-                $this->getView(ServiceProvider::WP_UTILITIES_VIEW)->render(
+                $this->getView(ServiceProvider::VIEW)->render(
                     'admin/meta/attachment',
                     [
                         'metadata' => wp_get_attachment_metadata($post->ID),
