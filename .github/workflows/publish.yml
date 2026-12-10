@@ -27,7 +27,7 @@ permissions:
   contents: write
 
 jobs:
-  Build:
+  build:
     name: Build and Upload Release
     runs-on: ubuntu-latest
     steps:
@@ -41,10 +41,10 @@ jobs:
           echo "RELEASE_VERSION=${VERSION//v}" >> $GITHUB_ENV
 
       # see https://github.com/shivammathur/setup-php
-      - name: Use PHP 8.1
+      - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.1
+          php-version: "8.4"
           coverage: none
         env:
           COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -58,7 +58,7 @@ jobs:
       - name: Create artifact
         uses: montudor/action-zip@v1
         with:
-          args: zip -X -r build/${{ github.event.repository.name }}.zip . -x *.git* bin** node_modules/\* .* "*/\.*" *.dist *.xml *.neon composer.lock package*.json tests** build**
+          args: zip -X -r build/${{ github.event.repository.name }}.zip . -x *.git* bin** node_modules/\* .* "*/\.*" *.dist *.xml *.neon composer.* package*.json rector.php AGENTS.md CLAUDE.md tests** build**
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -77,7 +77,7 @@ jobs:
         # @see https://github.com/afragen/github-updater/wiki/Settings#release-assets
         uses: montudor/action-zip@v1
         with:
-          args: zip -X -r build/${{ github.event.repository.name }}-${{ env.RELEASE_VERSION }}.zip . -x *.git* bin** node_modules/\* .* "*/\.*" *.dist *.xml *.neon composer.lock package*.json tests** build**
+          args: zip -X -r build/${{ github.event.repository.name }}-${{ env.RELEASE_VERSION }}.zip . -x *.git* bin** node_modules/\* .* "*/\.*" *.dist *.xml *.neon composer.* package*.json rector.php AGENTS.md CLAUDE.md tests** build**
 
       - name: Upload duplicate to release
         uses: softprops/action-gh-release@v3

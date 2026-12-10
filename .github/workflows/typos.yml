@@ -1,0 +1,22 @@
+name: Check for typos
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+
+env:
+  CLICOLOR: 1
+
+jobs:
+  spelling:
+    name: Spell Check with Typos
+    if: ${{ !contains(github.ref, 'release') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run typos
+        uses: thefrosty/wp-utilities-dev/actions/typos@main

@@ -76,7 +76,7 @@ class Cron extends AbstractContainerProvider implements HttpFoundationRequestInt
 
         $error = new WP_Error();
         foreach ($attachments as $attachment) {
-            // Break out of the loop if whe have reached >= $seconds.
+            // Break out of the loop if we have reached >= $seconds.
             if (time() - $time > $seconds) {
                 break;
             }
@@ -102,6 +102,7 @@ class Cron extends AbstractContainerProvider implements HttpFoundationRequestInt
 
     /**
      * Update the attachment filesize post meta.
+     * @param int|string $attachment_id
      */
     protected function updateAttachmentIdMeta(int|string $attachment_id): void
     {
