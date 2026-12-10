@@ -8,7 +8,6 @@ use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
 use TheFrosty\WpUtilities\Api\WpQueryTrait;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use function get_attached_file;
-use function get_post_meta;
 use function is_readable;
 use function is_string;
 use function set_time_limit;
