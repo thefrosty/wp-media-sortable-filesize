@@ -29,6 +29,10 @@
         <include>
             <directory>src</directory>
         </include>
+        <exclude>
+            <!-- Templates have no class for #[CoversClass]; they're exercised through the class that renders them. -->
+            <directory>src/resources/views</directory>
+        </exclude>
     </source>
 
     <testsuites>
