@@ -102,6 +102,7 @@ class Cron extends AbstractContainerProvider implements HttpFoundationRequestInt
 
     /**
      * Update the attachment filesize post meta.
+     * @param int|string $attachment_id
      */
     protected function updateAttachmentIdMeta(int|string $attachment_id): void
     {
