@@ -40,7 +40,7 @@ class Attachment extends AbstractContainerProvider implements HttpFoundationRequ
             esc_attr(self::class),
             __('Intermediate File Sizes', 'media-library-filesize'),
             function (WP_Post $post): void {
-                $this->getView(ServiceProvider::VIEW)->render(
+                $this->getView(ServiceProvider::WP_UTILITIES_VIEW)->render(
                     'admin/meta/attachment',
                     [
                         'metadata' => wp_get_attachment_metadata($post->ID),
