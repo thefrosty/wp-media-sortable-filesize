@@ -1,0 +1,36 @@
+name: PHP Security Checker
+
+on:
+  pull_request:
+
+jobs:
+  security-checker:
+    name: PHP Security Checker
+    if: ${{ !contains(github.ref, 'release') }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: [ "8.4", "8.5" ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+          tools: composer:v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run composer install
+        run: |
+          composer install --no-interaction
+
+      - uses: actions/cache@v6
+        id: cache-db
+        with:
+          path: ~/.symfony/cache
+          key: db-${{ matrix.php-version }}
+
+      - uses: symfonycorp/security-checker-action@v5

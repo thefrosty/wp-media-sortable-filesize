@@ -4,30 +4,29 @@ declare(strict_types=1);
 
 namespace TheFrosty\WpMediaSortableFilesize;
 
-use Pimple\Container;
-use Pimple\ServiceProviderInterface;
-use TheFrosty\WpUtilities\Utils\View;
+use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use function dirname;
 
 /**
  * Class ServiceProvider
- * @package TheFrosty\WpMediaSortableFilesize\WpAdmin\Meta
+ * Registers wp-utilities' default request & view entries, with the plugin's views added to the shared View.
+ * @package TheFrosty\WpMediaSortableFilesize
  */
-class ServiceProvider implements ServiceProviderInterface
+class ServiceProvider extends DefaultServiceProvider
 {
-    public const WP_UTILITIES_VIEW = 'wp_utilities.view';
 
     /**
-     * Register services.
-     * @param Container $pimple Container instance.
+     * Container ID of the shared View.
+     * @deprecated 2.0.0 Use `DefaultServiceProvider::VIEW`.
      */
-    public function register(Container $pimple): void
-    {
-        $pimple[self::WP_UTILITIES_VIEW] = static function (): View {
-            $view = new View();
-            $view->addPath(dirname(__DIR__) . '/src/resources/views/');
+    public const string WP_UTILITIES_VIEW = self::VIEW;
 
-            return $view;
-        };
+    /**
+     * Directories the shared View loads templates from.
+     * @return string[]
+     */
+    protected function getViewPaths(): array
+    {
+        return [dirname(__DIR__) . '/src/resources/views/'];
     }
 }

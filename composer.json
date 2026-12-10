@@ -1,43 +1,59 @@
 {
-    "name": "thefrosty/wp-media-sortable-filesize",
-    "description": "Improve your Media Library functionality by introducing a new column that showcases the sizes of files.",
-    "type": "wordpress-plugin",
-    "license": "MIT",
-    "authors": [
-        {
-            "name": "Austin Passy",
-            "email": "thefrosty@users.noreply.github.com",
-            "homepage": "https://austin.passy.co/"
-        }
-    ],
-    "config": {
-        "allow-plugins": {
-            "composer/installers": true,
-            "roots/wordpress-core-installer": true,
-            "dealerdirect/phpcodesniffer-composer-installer": true
-        },
-        "optimize-autoloader": true,
-        "platform": {
-            "php": "8.1"
-        },
-        "preferred-install": "dist",
-        "sort-packages": true
-    },
-    "require": {
-        "php": "^8.1",
-        "composer/installers": "~2.0",
-        "pimple/pimple": "^3.2",
-        "psr/container": "^2.0",
-        "symfony/http-foundation": "~6.4.14 || ^7.1.7",
-        "thefrosty/wp-utilities": "^3.4"
-    },
-    "require-dev": {
-        "dealerdirect/phpcodesniffer-composer-installer": "^1.0.0",
-        "roots/wordpress-no-content": "^7.0"
-    },
-    "autoload": {
-        "psr-4": {
-            "TheFrosty\\WpMediaSortableFilesize\\": "src"
-        }
+  "name": "thefrosty/wp-media-sortable-filesize",
+  "description": "Improve your Media Library functionality by introducing a new column that showcases the sizes of files.",
+  "type": "wordpress-plugin",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Austin Passy",
+      "email": "thefrosty@users.noreply.github.com",
+      "homepage": "https://austin.passy.co/"
     }
+  ],
+  "config": {
+    "allow-plugins": {
+      "composer/installers": true,
+      "roots/wordpress-core-installer": true,
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "optimize-autoloader": true,
+    "platform": {
+      "php": "8.4.1"
+    },
+    "preferred-install": "dist",
+    "sort-packages": true
+  },
+  "require": {
+    "php": "^8.4",
+    "composer/installers": "~2.0",
+    "php-di/php-di": "^7.1",
+    "symfony/http-foundation": "^8.1.11",
+    "thefrosty/wp-utilities": "^4.4"
+  },
+  "require-dev": {
+    "ext-simplexml": "*",
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.0.0",
+    "phpcompatibility/php-compatibility": "*",
+    "rector/rector": "^2.0",
+    "roots/wordpress": "^7.0",
+    "slevomat/coding-standard": "~8.18",
+    "squizlabs/php_codesniffer": "^3.2",
+    "thefrosty/wp-utilities-dev": "dev-main",
+    "wp-coding-standards/wpcs": "^3.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "TheFrosty\\WpMediaSortableFilesize\\": "src"
+    }
+  },
+  "scripts": {
+    "install-codestandards": "Dealerdirect\\Composer\\Plugin\\Installers\\PHPCodeSniffer\\Plugin::run",
+    "phpcs": "bash ./vendor/bin/phpcs.sh --standard=phpcs-ruleset.xml",
+    "phpcs:fix": "bash ./vendor/bin/phpcbf.sh --standard=phpcs-ruleset.xml",
+    "refactor": "rector --ansi",
+    "test:refactor": "rector --dry-run --debug --ansi",
+    "tests": [
+      "@phpcs"
+    ]
+  }
 }
