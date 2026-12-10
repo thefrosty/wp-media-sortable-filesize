@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\WpMediaSortableFilesize\WpAdmin;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use TheFrosty\Tests\WpMediaSortableFilesize\TestCase;
+use TheFrosty\WpMediaSortableFilesize\FileSizeMeta;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Cron;
 use function delete_post_meta;
@@ -21,6 +23,7 @@ use function wp_unschedule_hook;
  * @package TheFrosty\Tests\WpMediaSortableFilesize\WpAdmin
  */
 #[CoversClass(Cron::class)]
+#[UsesClass(FileSizeMeta::class)]
 class CronTest extends TestCase
 {
 

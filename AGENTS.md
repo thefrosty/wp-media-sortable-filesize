@@ -46,6 +46,7 @@ The `phpcs.sh`/`phpcbf.sh` scripts come from the `thefrosty/wp-utilities-dev` de
 
 | Component                    | Path                               | Purpose                                                                    |
 |------------------------------|------------------------------------|----------------------------------------------------------------------------|
+| `FileSizeMeta`               | `src/FileSizeMeta.php`             | Syncs `_filesize` when attachment metadata is added/updated (all requests) |
 | `WpAdmin\Cron`               | `src/WpAdmin/Cron.php`             | WP-Cron events that index missing `_filesize` meta and cache the count     |
 | `WpAdmin\BulkActions`        | `src/WpAdmin/BulkActions.php`      | "Generate filesize meta" bulk action on the Media Library                  |
 | `WpAdmin\Columns\FileSize`   | `src/WpAdmin/Columns/FileSize.php` | The sortable column, row action, "Index Media" button and sort query       |

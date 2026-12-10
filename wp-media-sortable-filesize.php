@@ -39,6 +39,7 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
 $plugin = PluginFactory::create('media-sortable-filesize', __FILE__);
 $plugin->addServiceProvider(new ServiceProvider());
 $plugin
+    ->add(new FileSizeMeta())
     ->add(new WpAdmin\Cron())
     // Installed with the site's Composer (no bundled vendor/): Composer owns updates, not WordPress.
     ->addIfCondition(DisablePluginUpdateCheck::class, Composer::isComposerInstall($plugin))

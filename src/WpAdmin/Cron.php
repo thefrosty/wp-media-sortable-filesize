@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace TheFrosty\WpMediaSortableFilesize\WpAdmin;
 
+use TheFrosty\WpMediaSortableFilesize\FileSizeMeta;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
 use TheFrosty\WpUtilities\Api\WpQueryTrait;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
-use function get_attached_file;
-use function is_readable;
-use function is_string;
 use function set_time_limit;
 use function set_transient;
 use function time;
-use function update_post_meta;
-use function wp_filesize;
 use function wp_next_scheduled;
 use function wp_schedule_single_event;
 use const WEEK_IN_SECONDS;
@@ -98,7 +94,7 @@ class Cron extends AbstractContainerProvider
                 self::scheduleSingleEventUpdateMeta();
                 break;
             }
-            $this->updateFilesizeMeta($attachment_id);
+            FileSizeMeta::update($attachment_id);
         }
 
         $this->updateAttachmentCount();
@@ -124,7 +120,7 @@ class Cron extends AbstractContainerProvider
      */
     protected function updateAttachmentIdMeta(int|string $attachment_id): void
     {
-        $this->updateFilesizeMeta((int)$attachment_id);
+        FileSizeMeta::update((int)$attachment_id);
         self::scheduleSingleEventCount();
     }
 
@@ -141,23 +137,6 @@ class Cron extends AbstractContainerProvider
         }
 
         return wp_schedule_single_event(time(), $hook, $args) === true;
-    }
-
-    /**
-     * Store an attachment's filesize meta from the file on disk.
-     * @param int $attachment_id
-     * @return bool Whether the file was found.
-     */
-    private function updateFilesizeMeta(int $attachment_id): bool
-    {
-        $file = get_attached_file($attachment_id);
-        // Make sure it's readable (on file-system).
-        if (!is_string($file) || !is_readable($file)) {
-            return false;
-        }
-        update_post_meta($attachment_id, FileSize::META_KEY, wp_filesize($file));
-
-        return true;
     }
 
     /**

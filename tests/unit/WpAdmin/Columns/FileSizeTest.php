@@ -11,13 +11,14 @@ use TheFrosty\Tests\WpMediaSortableFilesize\RedirectException;
 use TheFrosty\Tests\WpMediaSortableFilesize\TestCase;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Cron;
+use WP_Query;
 use function apply_filters;
 use function delete_post_meta;
 use function do_action;
 use function get_post;
-use function get_post_meta;
 use function ob_get_clean;
 use function ob_start;
+use function set_current_screen;
 use function size_format;
 use function update_post_meta;
 use function wp_create_nonce;
@@ -70,16 +71,6 @@ class FileSizeTest extends TestCase
         $this->assertArrayHasKey('refresh_filesize', $actions);
         $this->assertStringContainsString('attachment_id=' . $attachment_id, $actions['refresh_filesize']);
         $this->assertStringContainsString(FileSize::NONCE_NAME . '=', $actions['refresh_filesize']);
-    }
-
-    public function testNewUploadsGetTheFilesizeMeta(): void
-    {
-        $attachment_id = $this->createImageAttachment();
-
-        $this->assertSame(
-            (string)$this->getFileSizeFromDisk($attachment_id),
-            get_post_meta($attachment_id, FileSize::META_KEY, true)
-        );
     }
 
     public function testCustomColumnShowsTheStoredSize(): void
@@ -162,6 +153,76 @@ class FileSizeTest extends TestCase
 
         $this->assertNull($this->loadUploadPhp());
         $this->assertFalse(wp_next_scheduled(Cron::HOOK_UPDATE_META));
+    }
+
+    public function testSortingAscendingKeepsAttachmentsWithoutTheMeta(): void
+    {
+        [$small, $big, $none] = $this->createSortableAttachments();
+
+        $this->assertSame([$none, $small, $big], $this->querySortedAttachments(FileSize::ORDER_ASC));
+    }
+
+    public function testSortingDescendingPutsAttachmentsWithoutTheMetaLast(): void
+    {
+        [$small, $big, $none] = $this->createSortableAttachments();
+
+        $this->assertSame([$big, $small, $none], $this->querySortedAttachments('desc'));
+    }
+
+    public function testSortingWithAnInvalidOrderFallsBackToDescending(): void
+    {
+        [$small, $big, $none] = $this->createSortableAttachments();
+
+        $this->assertSame([$big, $small, $none], $this->querySortedAttachments('sideways'));
+    }
+
+    /**
+     * Create three attachments: a small and a big one with the filesize meta, and one without it.
+     * @return int[]
+     */
+    private function createSortableAttachments(): array
+    {
+        $small = self::factory()->attachment->create();
+        $big = self::factory()->attachment->create();
+        $none = self::factory()->attachment->create();
+        update_post_meta($small, FileSize::META_KEY, self::FILESIZE);
+        update_post_meta($big, FileSize::META_KEY, self::FILESIZE * self::FILESIZE);
+
+        return [$small, $big, $none];
+    }
+
+    /**
+     * Run the Media Library main query sorted by the File Size column.
+     * @param string $order
+     * @return int[]
+     */
+    private function querySortedAttachments(string $order): array
+    {
+        global $pagenow, $wp_the_query;
+
+        $previous_pagenow = $pagenow;
+        $previous_query = $wp_the_query;
+        $pagenow = 'upload.php';
+        set_current_screen('upload');
+        $this->setRequest(
+            FileSize::class,
+            Request::create(self::UPLOAD_PHP, Request::METHOD_GET, ['orderby' => FileSize::META_KEY, 'order' => $order])
+        );
+        do_action('load-upload.php');
+
+        $wp_the_query = new WP_Query();
+        $ids = $wp_the_query->query([
+            'fields' => 'ids',
+            'post_status' => 'inherit',
+            'post_type' => 'attachment',
+            'posts_per_page' => -1,
+        ]);
+
+        $pagenow = $previous_pagenow;
+        $wp_the_query = $previous_query;
+        set_current_screen('front');
+
+        return $ids;
     }
 
     /**

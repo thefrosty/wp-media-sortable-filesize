@@ -23,6 +23,7 @@ use function esc_url;
 use function get_attached_file;
 use function get_post_meta;
 use function get_transient;
+use function in_array;
 use function is_admin;
 use function is_int;
 use function is_numeric;
@@ -32,7 +33,7 @@ use function printf;
 use function remove_query_arg;
 use function size_format;
 use function sprintf;
-use function update_post_meta;
+use function strtoupper;
 use function wp_count_posts;
 use function wp_filesize;
 use function wp_get_attachment_metadata;
@@ -53,8 +54,12 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
     final public const META_KEY = '_filesize';
     final public const NONCE_ACTION = '_wp_attachment_metadata_filesize';
     final public const NONCE_NAME = 'nonce';
+    final public const string ORDER_ASC = 'ASC';
+    final public const string ORDER_DESC = 'DESC';
     final public const string QUERY_ATTACHMENT_ID = 'attachment_id';
     final public const string QUERY_SCHEDULED = 'scheduled';
+    final public const string QUERY_VAR_ORDER = 'media_sortable_filesize_order';
+    final public const string SORT_JOIN_ALIAS = 'media_sortable_filesize';
 
     /**
      * Get the attachment filesize.
@@ -90,7 +95,6 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
         $this->addFilter('media_row_actions', [$this, 'mediaRowActions'], 10, 2);
         $this->addFilter('manage_media_columns', [$this, 'manageMediaColumns']);
         $this->addFilter('manage_upload_sortable_columns', [$this, 'manageUploadSortableColumns']);
-        $this->addAction('added_post_meta', [$this, 'addFilesizeMetadata'], 10, 4);
         $this->addAction('manage_media_custom_column', [$this, 'manageMediaCustomColumn'], 10, 2);
         $this->addAction('load-upload.php', [$this, 'loadUploadPhp']);
     }
@@ -144,30 +148,6 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
     }
 
     /**
-     * Ensure file size meta gets added to new uploads.
-     * @param int $meta_id The meta ID after successful update.
-     * @param int $attachment_id ID of the object metadata is for.
-     * @param string $meta_key Metadata key.
-     * @param mixed $_meta_value Metadata value.
-     */
-    protected function addFilesizeMetadata(
-        int $meta_id,
-        int $attachment_id,
-        string $meta_key,
-        mixed $_meta_value
-    ): void {
-        if ($meta_key !== '_wp_attachment_metadata') {
-            return;
-        }
-
-        $file = get_attached_file($attachment_id);
-        if (!$file) {
-            return;
-        }
-        update_post_meta($attachment_id, self::META_KEY, wp_filesize($file));
-    }
-
-    /**
      * Display our custom column data.
      * @param string $column_name
      * @param int $attachment_id
@@ -203,6 +183,7 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
         $this->addAction('restrict_manage_posts', [$this, 'restrictManagePosts']);
         $this->addAction('admin_print_styles', [$this, 'adminPrintStyles']);
         $this->addAction('pre_get_posts', [$this, 'preGetPosts']);
+        $this->addFilter('posts_clauses', [$this, 'postsClauses'], 10, 2);
         $this->addAction('load-upload.php', [$this, 'handleIndexRequest'], 20);
     }
 
@@ -300,9 +281,37 @@ STYLE;
             return;
         }
 
-        $query->set('order', $this->getRequest()->query->get('order', 'desc'));
-        $query->set('orderby', 'meta_value_num');
-        $query->set('meta_key', self::META_KEY);
+        $order = strtoupper((string)$this->getRequest()->query->get('order', self::ORDER_DESC));
+        $order = in_array($order, [self::ORDER_ASC, self::ORDER_DESC], true) ? $order : self::ORDER_DESC;
+        $query->set(self::QUERY_VAR_ORDER, $order);
+    }
+
+    /**
+     * Sort by the filesize meta with a LEFT JOIN, so attachments that aren't indexed yet stay in the list (sorted
+     * together at the end, largest first; at the start for ascending). `meta_key` with `orderby` would INNER JOIN and
+     * hide them.
+     * @param array $clauses
+     * @param WP_Query $query
+     * @return array
+     */
+    protected function postsClauses(array $clauses, WP_Query $query): array
+    {
+        global $wpdb;
+
+        $order = $query->get(self::QUERY_VAR_ORDER);
+        if (!in_array($order, [self::ORDER_ASC, self::ORDER_DESC], true)) {
+            return $clauses;
+        }
+
+        $alias = self::SORT_JOIN_ALIAS;
+        $clauses['join'] .= $wpdb->prepare(
+            " LEFT JOIN {$wpdb->postmeta} AS {$alias}" .
+            " ON ({$alias}.post_id = {$wpdb->posts}.ID AND {$alias}.meta_key = %s)",
+            self::META_KEY
+        );
+        $clauses['orderby'] = "CAST({$alias}.meta_value AS UNSIGNED) {$order}, {$wpdb->posts}.ID {$order}";
+
+        return $clauses;
     }
 
     /**

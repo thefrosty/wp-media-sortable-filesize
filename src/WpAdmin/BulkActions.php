@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace TheFrosty\WpMediaSortableFilesize\WpAdmin;
 
-use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
+use TheFrosty\WpMediaSortableFilesize\FileSizeMeta;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use function __;
-use function get_attached_file;
-use function update_post_meta;
-use function wp_filesize;
 
 /**
  * Class BulkActions
@@ -59,11 +56,7 @@ class BulkActions extends AbstractContainerProvider implements HttpFoundationReq
         }
 
         foreach ($post_ids as $post_id) {
-            $file = get_attached_file($post_id);
-            if (!$file) {
-                continue;
-            }
-            update_post_meta($post_id, FileSize::META_KEY, wp_filesize($file));
+            FileSizeMeta::update((int)$post_id);
         }
 
         // Schedule a cron event to update the cache count.

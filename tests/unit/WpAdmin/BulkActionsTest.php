@@ -7,6 +7,7 @@ namespace TheFrosty\Tests\WpMediaSortableFilesize\WpAdmin;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use TheFrosty\Tests\WpMediaSortableFilesize\TestCase;
+use TheFrosty\WpMediaSortableFilesize\FileSizeMeta;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\BulkActions;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Cron;
@@ -20,6 +21,7 @@ use function wp_next_scheduled;
  * @package TheFrosty\Tests\WpMediaSortableFilesize\WpAdmin
  */
 #[CoversClass(BulkActions::class)]
+#[UsesClass(FileSizeMeta::class)]
 #[UsesClass(Cron::class)]
 class BulkActionsTest extends TestCase
 {
