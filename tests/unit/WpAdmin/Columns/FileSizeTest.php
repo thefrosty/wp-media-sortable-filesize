@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\Tests\WpMediaSortableFilesize\RedirectException;
 use TheFrosty\Tests\WpMediaSortableFilesize\TestCase;
+use TheFrosty\WpMediaSortableFilesize\FileSizeMeta;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
 use TheFrosty\WpMediaSortableFilesize\WpAdmin\Cron;
 use WP_Query;
@@ -31,6 +32,7 @@ use function wp_set_current_user;
  */
 #[CoversClass(FileSize::class)]
 #[UsesClass(Cron::class)]
+#[UsesClass(FileSizeMeta::class)]
 class FileSizeTest extends TestCase
 {
 

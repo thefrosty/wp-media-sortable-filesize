@@ -54,16 +54,17 @@ class FileSizeMeta extends AbstractHookProvider
 
     /**
      * Update the filesize meta whenever the attachment metadata is added or updated.
-     * @param int $meta_id The meta ID after successful update.
-     * @param int $object_id ID of the object metadata is for.
+     * `updated_post_meta` passes the meta ID as a string (it comes from a SELECT), so the IDs aren't typed int.
+     * @param int|string $meta_id The meta ID after successful update.
+     * @param int|string $object_id ID of the object metadata is for.
      * @param string $meta_key Metadata key.
      */
-    protected function syncFilesizeMeta(int $meta_id, int $object_id, string $meta_key): void
+    protected function syncFilesizeMeta(int|string $meta_id, int|string $object_id, string $meta_key): void
     {
         if ($meta_key !== self::ATTACHMENT_METADATA_KEY) {
             return;
         }
 
-        self::update($object_id);
+        self::update((int)$object_id);
     }
 }
