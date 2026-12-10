@@ -16,6 +16,7 @@ declare(strict_types=1);
  * Update URI: https://github.com/thefrosty/wp-media-sortable-filesize
  * Primary Branch: main
  * Release Asset: true
+ * Text Domain: wp-media-sortable-filesize
  */
 
 namespace TheFrosty\WpMediaSortableFilesize;
@@ -38,6 +39,7 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
 $plugin = PluginFactory::create('media-sortable-filesize', __FILE__);
 $plugin->addServiceProvider(new ServiceProvider());
 $plugin
+    ->add(new FileSizeMeta())
     ->add(new WpAdmin\Cron())
     // Installed with the site's Composer (no bundled vendor/): Composer owns updates, not WordPress.
     ->addIfCondition(DisablePluginUpdateCheck::class, Composer::isComposerInstall($plugin))

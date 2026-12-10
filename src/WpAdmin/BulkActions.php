@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace TheFrosty\WpMediaSortableFilesize\WpAdmin;
 
-use TheFrosty\WpMediaSortableFilesize\WpAdmin\Columns\FileSize;
+use TheFrosty\WpMediaSortableFilesize\FileSizeMeta;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use function __;
-use function get_attached_file;
-use function update_post_meta;
-use function wp_filesize;
 
 /**
  * Class BulkActions
- * @package Thefrosty\WpMediaSortableFilesize\WpAdmin
+ * @package TheFrosty\WpMediaSortableFilesize\WpAdmin
  */
 class BulkActions extends AbstractContainerProvider implements HttpFoundationRequestInterface
 {
@@ -33,9 +30,14 @@ class BulkActions extends AbstractContainerProvider implements HttpFoundationReq
         $this->addFilter('handle_bulk_actions-upload', [$this, 'handleBulkActions'], 10, 3);
     }
 
+    /**
+     * Add our bulk action to the Media Library bulk actions dropdown.
+     * @param array $actions
+     * @return array
+     */
     protected function bulkActions(array $actions): array
     {
-        $actions[self::ACTION] = __('Generate filesize meta', 'media-library-filesize');
+        $actions[self::ACTION] = __('Generate filesize meta', 'wp-media-sortable-filesize');
 
         return $actions;
     }
@@ -54,11 +56,7 @@ class BulkActions extends AbstractContainerProvider implements HttpFoundationReq
         }
 
         foreach ($post_ids as $post_id) {
-            $file = get_attached_file($post_id);
-            if (!$file) {
-                continue;
-            }
-            update_post_meta($post_id, FileSize::META_KEY, wp_filesize($file));
+            FileSizeMeta::update((int)$post_id);
         }
 
         // Schedule a cron event to update the cache count.
