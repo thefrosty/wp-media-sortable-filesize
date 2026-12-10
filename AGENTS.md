@@ -11,7 +11,7 @@ indexes existing media with WP-Cron. It uses a plugin architecture pattern with 
 ## Development Commands
 
 ```bash
-# Run all tests (PHP_CodeSniffer)
+# Run all tests (PHP_CodeSniffer + PHPUnit)
 composer tests
 
 # Run PHP_CodeSniffer only (lints the files changed against the default branch, or $CHANGED_FILES)
@@ -19,6 +19,12 @@ composer phpcs
 
 # Run PHP Code Beautifier and Fixer only
 composer phpcs:fix
+
+# Run PHPUnit only
+composer phpunit
+
+# Run PHPUnit with HTML coverage report
+composer phpunit:coverage
 
 # Run Rector (use "composer test:refactor" to dry-run first)
 composer refactor
@@ -51,6 +57,17 @@ The `phpcs.sh`/`phpcbf.sh` scripts come from the `thefrosty/wp-utilities-dev` de
 - `FileSize::META_KEY = '_filesize'` - Post meta key (and column ID) holding the attachment's file size in bytes
 - `Cron::TRANSIENT` - Cached count of attachments still missing the meta key
 
+## Testing
+
+Unit tests in `tests/unit/` use `WP_UnitTestCase` with the `TheFrosty\Tests\WpMediaSortableFilesize\TestCase` base
+class, and mirror `src/` (`tests/unit/WpAdmin/...`). `TestCase::createImageAttachment()` uploads
+`tests/assets/image.png` (with its intermediate sizes), and `TestCase::setRequest()` swaps the static Request that
+`HttpFoundationRequestTrait` holds.
+
+Make sure docker is running, and has a database container like "mysql:8.4", or "mariadb:11.5". To check running
+containers use the command `docker ps`. If no database is running, run the following command:
+`docker run --restart unless-stopped -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=wordpress_test mysql:8.4 --mysql-native-password=ON`
+
 ## Coding Standards
 
 - PHP 8.4+ with strict types
@@ -70,7 +87,7 @@ The `phpcs.sh`/`phpcbf.sh` scripts come from the `thefrosty/wp-utilities-dev` de
 
 ## GitHub Workflows
 
-- `main.yml` - CI (PHP_CodeSniffer on PHP 8.4 and 8.5)
+- `main.yml` - CI tests (PHP_CodeSniffer on PHP 8.4 and 8.5, PHPUnit, Codecov coverage)
 - `publish.yml` - Build release artifact on GitHub releases
 - `security.yml` - PHP security checker
 - `typos.yml` - Typos check

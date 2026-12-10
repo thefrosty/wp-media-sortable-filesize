@@ -24,6 +24,7 @@ try {
     return RectorConfig::configure()
         ->withPaths([
             __DIR__ . '/src',
+            __DIR__ . '/tests',
             __DIR__ . '/wp-media-sortable-filesize.php',
         ])
         // uncomment to reach your current PHP version.
