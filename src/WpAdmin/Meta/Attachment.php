@@ -6,23 +6,25 @@ namespace TheFrosty\WpMediaSortableFilesize\WpAdmin\Meta;
 
 use TheFrosty\WpMediaSortableFilesize\ServiceProvider;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
-use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
-use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
+use TheFrosty\WpUtilities\Utils\View;
 use TheFrosty\WpUtilities\Utils\Viewable;
 use WP_Post;
 use function __;
 use function add_meta_box;
-use function esc_attr;
+use function wp_attachment_is_image;
 use function wp_get_attachment_metadata;
 
 /**
  * Class Attachment
  * @package TheFrosty\WpMediaSortableFilesize\WpAdmin\Meta
  */
-class Attachment extends AbstractContainerProvider implements HttpFoundationRequestInterface
+class Attachment extends AbstractContainerProvider
 {
 
-    use HttpFoundationRequestTrait, Viewable;
+    use Viewable;
+
+    final public const string META_BOX_ID = 'media-sortable-filesize-intermediate-sizes';
+    final public const string VIEW = 'admin/meta/attachment';
 
     /**
      * Add class hooks.
@@ -33,21 +35,27 @@ class Attachment extends AbstractContainerProvider implements HttpFoundationRequ
     }
 
     /**
-     * Register our attachment meta box.
+     * Register our attachment meta box, for images only (other attachments have no intermediate sizes).
+     * @param WP_Post $post
      */
-    protected function addMetaBoxes(): void
+    protected function addMetaBoxes(WP_Post $post): void
     {
+        if (!wp_attachment_is_image($post)) {
+            return;
+        }
+
         add_meta_box(
-            esc_attr(self::class),
+            self::META_BOX_ID,
             __('Intermediate File Sizes', 'wp-media-sortable-filesize'),
             function (WP_Post $post): void {
-                $this->getView(ServiceProvider::VIEW)->render(
-                    'admin/meta/attachment',
-                    [
-                        'metadata' => wp_get_attachment_metadata($post->ID),
-                        'post' => $post,
-                    ]
-                );
+                $view = $this->getView(ServiceProvider::VIEW);
+                if (!$view instanceof View) {
+                    return;
+                }
+                $view->render(self::VIEW, [
+                    'metadata' => wp_get_attachment_metadata($post->ID),
+                    'post' => $post,
+                ]);
             },
             'attachment',
             'side'
