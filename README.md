@@ -17,7 +17,9 @@ Improve your Media Library functionality by introducing a new column that showca
 
 ### Composer
 
-`$ composer require thefrosty/wp-media-sortable-filesize:^2.0`
+```bash
+composer require thefrosty/wp-media-sortable-filesize:^2.0
+```
 
 Composer installs are updated by Composer, so WordPress update checks are disabled for them.
 
