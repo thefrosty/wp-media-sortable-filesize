@@ -75,6 +75,7 @@ containers use the command `docker ps`. If no database is running, run the follo
 - PSR-12 formatting
 - WordPress coding standards (via WPCS)
 - Slevomat coding standards (additional rules)
+- Rules come from the shared `TheFrostyCodingStandard` ([thefrosty/coding-standard](https://github.com/thefrosty/coding-standard)); `phpcs-ruleset.xml` only sets this project's files, PHP and WordPress versions and text domain
 - Text domain: `wp-media-sortable-filesize`
 - Run `composer phpcs` to validate
 - Run `composer phpcs:fix` to auto resolve phpcs issues with phpcbf command.
