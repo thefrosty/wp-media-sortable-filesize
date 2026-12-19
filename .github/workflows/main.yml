@@ -1,6 +1,8 @@
 name: CI Tests
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
 
 # ci-setup lists the changed files from the pull request's file list (needs pull-requests: read).
