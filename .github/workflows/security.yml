@@ -2,6 +2,9 @@ name: PHP Security Checker
 
 on:
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
 
 jobs:
   security-checker:
