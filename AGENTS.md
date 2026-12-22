@@ -84,7 +84,7 @@ containers use the command `docker ps`. If no database is running, run the follo
 
 - `thefrosty/wp-utilities` - Plugin framework (v4, PSR-11 container)
 - `php-di/php-di` - The container `PluginFactory` uses
-- `symfony/http-foundation` - Request object
+- `symfony/http-foundation` - Request object (required through `thefrosty/wp-utilities`)
 - `thefrosty/wp-utilities-dev` (dev) - Shared lint scripts and the `ci-setup`/`typos` GitHub Actions
 
 ## GitHub Workflows
