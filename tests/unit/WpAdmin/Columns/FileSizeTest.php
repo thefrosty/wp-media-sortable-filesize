@@ -67,12 +67,21 @@ class FileSizeTest extends TestCase
 
     public function testMediaRowActionsAddsTheRefreshLink(): void
     {
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
         $attachment_id = self::factory()->attachment->create();
         $actions = apply_filters('media_row_actions', [], get_post($attachment_id), false);
 
         $this->assertArrayHasKey('refresh_filesize', $actions);
         $this->assertStringContainsString('attachment_id=' . $attachment_id, $actions['refresh_filesize']);
         $this->assertStringContainsString(FileSize::NONCE_NAME . '=', $actions['refresh_filesize']);
+    }
+
+    public function testMediaRowActionsHidesTheRefreshLinkWithoutAccess(): void
+    {
+        $attachment_id = self::factory()->attachment->create();
+        wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));
+
+        $this->assertSame([], apply_filters('media_row_actions', [], get_post($attachment_id), false));
     }
 
     public function testCustomColumnShowsTheStoredSize(): void

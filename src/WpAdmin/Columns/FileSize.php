@@ -108,6 +108,10 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
      */
     protected function mediaRowActions(array $actions, WP_Post $post): array
     {
+        if (!current_user_can('edit_post', $post->ID)) {
+            return $actions;
+        }
+
         $actions['refresh_filesize'] = sprintf(
             '<a href="%1$s">%2$s</a>',
             esc_url(
@@ -166,7 +170,8 @@ class FileSize extends AbstractContainerProvider implements HttpFoundationReques
             }
 
             $warning = sprintf(
-                '<span class="dashicons dashicons-warning" title="%s"></span>&nbsp;',
+                '<span class="dashicons dashicons-warning" title="%1$s" aria-hidden="true"></span>' .
+                '<span class="screen-reader-text">%1$s</span>&nbsp;',
                 esc_attr__('Missing attachment meta key, reading from meta or file.', 'wp-media-sortable-filesize')
             );
 
@@ -344,7 +349,7 @@ STYLE;
         $size = $this->getIntermediateFilesize($attachment_id);
         if ($size > 0) {
             printf(
-                '<br><small title="%2$s">&plus; %1$s</small>',
+                '<br><small title="%2$s">&plus; %1$s<span class="screen-reader-text"> %2$s</span></small>',
                 esc_html($this->sizeFormat($size)),
                 esc_attr__('Additional intermediate image sizes added together.', 'wp-media-sortable-filesize')
             );
