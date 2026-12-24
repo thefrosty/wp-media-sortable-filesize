@@ -1,7 +1,7 @@
 name: Publish
 
-# Builds the plugin's zip, with its production dependencies, and attaches it to the release. Run it by hand to get the
-# zip as a workflow artifact, without a release.
+# Builds the plugin's zip, with its production dependencies, attaches it to the release and updates the download on
+# the store. Run it by hand to get the zip as a workflow artifact, without a release.
 on:
   release:
     types: [ published ]
@@ -19,6 +19,19 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build and publish the zip
+        id: publish
         uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
         with:
           versioned-copy: 'true' # For Git Updater.
+
+      # Paid plugin: the store gets the zip itself, and keeps it with its protected files.
+      - name: Update the download on the store
+        if: github.event_name == 'release'
+        uses: thefrosty/wp-utilities-dev/actions/edd-release@main
+        with:
+          store-url: https://frosty.media
+          download-id: '248033'
+          username: ${{ secrets.EDD_STORE_USER }}
+          application-password: ${{ secrets.EDD_STORE_APPLICATION_PASSWORD }}
+          file-mode: upload
+          file: ${{ steps.publish.outputs.file }}
