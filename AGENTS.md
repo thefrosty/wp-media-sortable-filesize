@@ -90,7 +90,7 @@ containers use the command `docker ps`. If no database is running, run the follo
 ## GitHub Workflows
 
 - `main.yml` - CI tests (PHP_CodeSniffer on PHP 8.4 and 8.5, PHPUnit, Codecov coverage)
-- `publish.yml` - Builds the release zip on GitHub releases, with wp-utilities-dev's `publish-plugin` action
+- `publish.yml` - Builds the release zip on GitHub releases, with wp-utilities-dev's `publish-plugin` action, and updates the store's download with its `edd-release` action
 - `security.yml` - PHP security checker
 - `typos.yml` - Typos check
 
