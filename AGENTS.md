@@ -90,18 +90,24 @@ containers use the command `docker ps`. If no database is running, run the follo
 ## GitHub Workflows
 
 - `main.yml` - CI tests (PHP_CodeSniffer on PHP 8.4 and 8.5, PHPUnit, Codecov coverage)
-- `publish.yml` - Builds the release zip on GitHub releases, with wp-utilities-dev's `publish-plugin` action, and updates the store's download with its `edd-release` action
+- `publish.yml` - Releases a version when its release branch is merged, with wp-utilities-dev's `publish-plugin`, `create-release` and `edd-release` actions
 - `security.yml` - PHP security checker
 - `typos.yml` - Typos check
 
 ## Release Process
 
-Releases are automatically triggered on GitHub release creation:
+Set the version in the plugin's header on a branch named `release/<version>`, and merge its pull request. `publish.yml`
+then does the rest:
 
-1. Check that the release's tag is the `Version` in the plugin's header
-2. Build `wp-media-sortable-filesize.zip`: the files in Git without the `export-ignore`d ones in `.gitattributes`, and the production
+1. Build `wp-media-sortable-filesize.zip`: the files in Git without the `export-ignore`d ones in `.gitattributes`, and the production
    Composer dependencies, in a `wp-media-sortable-filesize` directory
-3. Attach it to the release, with a `wp-media-sortable-filesize-<version>.zip` copy for Git Updater
+2. Check that the branch's version is the `Version` in the plugin's header
+3. Publish the GitHub release and its tag, with generated notes, the zip and a `wp-media-sortable-filesize-<version>.zip`
+   copy for Git Updater
+4. Update the download on the store
+
+A version with letters, such as `1.2.3-RC1`, is a pre-release and doesn't go to the store. A release can
+also be published by hand: then its tag has to be the version in the header.
 
 Release zips bundle `vendor/`, so they update from GitHub releases (`GitHubUpdateChecker`). Composer installs have no
 bundled `vendor/autoload.php`, so WordPress update checks and auto-updates are disabled for them.

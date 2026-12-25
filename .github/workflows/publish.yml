@@ -1,8 +1,12 @@
 name: Publish
 
-# Builds the plugin's zip, with its production dependencies, attaches it to the release and updates the download on
-# the store. Run it by hand to get the zip as a workflow artifact, without a release.
+# Releases a version when its release branch, such as release/1.2.3, is merged: builds the plugin's zip with its
+# production dependencies, publishes the GitHub release with it and updates the download on the store. It does the same
+# for a release that's published by hand. Run it by hand to get the zip as a workflow artifact, without a release.
 on:
+  pull_request:
+    types: [ closed ]
+    branches: [ main ]
   release:
     types: [ published ]
   workflow_dispatch:
@@ -12,21 +16,40 @@ permissions:
 
 jobs:
   publish:
-    name: Build the zip and attach it to the release
+    name: Build the zip and publish the release
+    # For pull requests, only merged release branches of this repository.
+    if: >-
+      github.event_name != 'pull_request' || (
+        github.event.pull_request.merged &&
+        startsWith(github.head_ref, 'release/') &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
-      - name: Build and publish the zip
+      - name: Build the zip
         id: publish
         uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
         with:
           versioned-copy: 'true' # For Git Updater.
 
-      # Paid plugin: the store gets the zip itself, and keeps it with its protected files.
+      - name: Publish the release
+        id: release
+        if: github.event_name == 'pull_request'
+        uses: thefrosty/wp-utilities-dev/actions/create-release@main
+        with:
+          files: ${{ steps.publish.outputs.files }}
+
+      # Paid plugin: the store gets the zip itself, and keeps it with its protected files. It doesn't get pre-releases.
       - name: Update the download on the store
-        if: github.event_name == 'release'
+        if: >-
+          github.event_name != 'workflow_dispatch' &&
+          !github.event.release.prerelease &&
+          steps.release.outputs.prerelease != 'true'
         uses: thefrosty/wp-utilities-dev/actions/edd-release@main
         with:
           store-url: https://frosty.media
@@ -35,3 +58,4 @@ jobs:
           application-password: ${{ secrets.EDD_STORE_APPLICATION_PASSWORD }}
           file-mode: upload
           file: ${{ steps.publish.outputs.file }}
+          tag: ${{ steps.release.outputs.tag }}
